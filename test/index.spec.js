@@ -1,25 +1,18 @@
-import {
-	env,
-	createExecutionContext,
-	waitOnExecutionContext,
-	SELF,
-} from "cloudflare:test";
+import { SELF } from "cloudflare:test";
 import { describe, it, expect } from "vitest";
-import worker from "../src";
-
-describe("Hello World worker", () => {
-	it("responds with Hello World! (unit style)", async () => {
-		const request = new Request("http://example.com");
-		// Create an empty context to pass to `worker.fetch()`.
-		const ctx = createExecutionContext();
-		const response = await worker.fetch(request, env, ctx);
-		// Wait for all `Promise`s passed to `ctx.waitUntil()` to settle before running test assertions
-		await waitOnExecutionContext(ctx);
-		expect(await response.text()).toMatchInlineSnapshot(`"Hello World!"`);
-	});
-
-	it("responds with Hello World! (integration style)", async () => {
-		const response = await SELF.fetch("http://example.com");
-		expect(await response.text()).toMatchInlineSnapshot(`"Hello World!"`);
-	});
+describe("TaskFlow D1", () => {
+ it("connects to D1", async () => {
+   const r=await SELF.fetch("http://localhost/api/health");
+   expect(r.status).toBe(200);
+   expect(await r.json()).toEqual({status:"ok",database:"connected"});
+ });
+ it("rejects unapproved origins", async () => {
+   const r=await SELF.fetch("http://localhost/api/tasks",{headers:{Origin:"https://example.test"}});
+   expect(r.status).toBe(403);
+ });
+ it("returns 204 for local CORS", async () => {
+   const r=await SELF.fetch("http://localhost/api/tasks",{method:"OPTIONS",headers:{Origin:"http://localhost:5173"}});
+   expect(r.status).toBe(204);
+   expect(r.headers.get("access-control-allow-origin")).toBe("http://localhost:5173");
+ });
 });
